@@ -24,9 +24,8 @@ interface Instansi {
 const InstansiManagement = () => {
     const { theme, isDarkMode } = useTheme();
     const navigate = useNavigate();
-    const { hasOperation, loading: permsLoading } = usePermissions();
+    const { hasOperation } = usePermissions();
 
-    const canView = hasOperation('instansi', 'view');
     const canAdd = hasOperation('instansi', 'add');
     const canEdit = hasOperation('instansi', 'edit');
     const canDelete = hasOperation('instansi', 'delete');

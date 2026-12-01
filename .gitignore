@@ -37,3 +37,8 @@ debug_output.txt
 .env
 backend/.env
 backend\.env
+karyawan_import_instansi11.csv
+karyawan_import_instansi12.csv
+karyawan_import.csv
+mismatch_log.txt
+WORKDAY_HARI_LIBUR_DOCUMENTATION.md
