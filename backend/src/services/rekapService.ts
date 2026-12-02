@@ -321,17 +321,23 @@ export const rekapService = {
     },
 
     /**
-     * Process Rekap range for a specific instansi (used by batch and automatic scheduler)
+     * Process Rekap range for a specific instansi (or a single employee if targetKaryawanId is provided)
      */
-    async processRekapRange(targetInstansiId: number, start_date: string, end_date: string) {
+    async processRekapRange(targetInstansiId: number, start_date: string, end_date: string, targetKaryawanId?: number) {
         // A. Get Employees with Mobile User ID
-        const [karyawanList] = await db.query<RowDataPacket[]>(
-            `SELECT k.id, k.nama, k.pin, k.shift_id, au.id as mobile_user_id 
+        let empQuery = `SELECT k.id, k.nama, k.pin, k.shift_id, au.id as mobile_user_id 
              FROM karyawan k 
              LEFT JOIN app_users au ON k.id = au.karyawan_id 
-             WHERE k.instansi_id = ?`,
-            [targetInstansiId]
-        );
+             WHERE k.instansi_id = ?`;
+        const empParams: any[] = [targetInstansiId];
+
+        if (targetKaryawanId) {
+            empQuery += ` AND k.id = ?`;
+            empParams.push(targetKaryawanId);
+        }
+
+        const [karyawanList] = await db.query<RowDataPacket[]>(empQuery, empParams);
+        if (karyawanList.length === 0) return 0;
 
         // B. Get Shifts
         const [shifts] = await db.query<RowDataPacket[]>('SELECT * FROM shifts WHERE instansi_id = ?', [targetInstansiId]);

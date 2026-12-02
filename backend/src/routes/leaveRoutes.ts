@@ -408,7 +408,7 @@ router.post('/apply', authenticate, checkPermission('leaves.add'), upload.single
                 const instansiId = karyawan[0].instansi_id;
                 const formattedStart = formatLocalDate(start_date);
                 const formattedEnd = formatLocalDate(end_date);
-                await rekapService.processRekapRange(instansiId, formattedStart, formattedEnd);
+                await rekapService.processRekapRange(instansiId, formattedStart, formattedEnd, Number(karyawan_id));
             }
         }
 
@@ -509,16 +509,23 @@ router.put('/requests/:id', authenticate, checkPermission('leaves.edit'), upload
             ]
         );
 
-        // Re-sync rekap for old range and new range
+        // Re-sync rekap for old range and new range (hanya untuk karyawan terkait)
         const oldStart = formatLocalDate(oldLeave.start_date);
         const oldEnd = formatLocalDate(oldLeave.end_date);
-        if (oldLeave.instansi_id && oldStart && oldEnd) {
-            await rekapService.processRekapRange(oldLeave.instansi_id, oldStart, oldEnd);
+        const newStart = formatLocalDate(targetStartDate);
+        const newEnd = formatLocalDate(targetEndDate);
+        const isSameRangeAndEmp =
+            Number(oldLeave.karyawan_id) === Number(targetKaryawanId) &&
+            oldStart === newStart &&
+            oldEnd === newEnd;
+
+        if (!isSameRangeAndEmp && oldLeave.instansi_id && oldStart && oldEnd) {
+            await rekapService.processRekapRange(oldLeave.instansi_id, oldStart, oldEnd, Number(oldLeave.karyawan_id));
         }
 
         const [newKar] = await db.query<RowDataPacket[]>('SELECT instansi_id FROM karyawan WHERE id = ?', [targetKaryawanId]);
-        if (newKar.length > 0 && targetStartDate && targetEndDate) {
-            await rekapService.processRekapRange(newKar[0].instansi_id, formatLocalDate(targetStartDate), formatLocalDate(targetEndDate));
+        if (newKar.length > 0 && newStart && newEnd) {
+            await rekapService.processRekapRange(newKar[0].instansi_id, newStart, newEnd, Number(targetKaryawanId));
         }
 
         res.json({ message: 'Leave request updated successfully' });
@@ -562,7 +569,7 @@ router.delete('/requests/:id', authenticate, checkPermission('leaves.delete'), a
         const oldStart = formatLocalDate(oldLeave.start_date);
         const oldEnd = formatLocalDate(oldLeave.end_date);
         if (oldLeave.instansi_id && oldStart && oldEnd) {
-            await rekapService.processRekapRange(oldLeave.instansi_id, oldStart, oldEnd);
+            await rekapService.processRekapRange(oldLeave.instansi_id, oldStart, oldEnd, Number(oldLeave.karyawan_id));
         }
 
         res.json({ message: 'Leave request deleted successfully' });
@@ -588,10 +595,10 @@ router.put('/requests/:id/status', authenticate, checkPermission('leaves.approve
             [id]
         );
         if (leaveReq.length > 0) {
-            const { instansi_id, start_date, end_date } = leaveReq[0];
+            const { karyawan_id, instansi_id, start_date, end_date } = leaveReq[0];
             const formattedStart = formatLocalDate(start_date);
             const formattedEnd = formatLocalDate(end_date);
-            await rekapService.processRekapRange(instansi_id, formattedStart, formattedEnd);
+            await rekapService.processRekapRange(instansi_id, formattedStart, formattedEnd, Number(karyawan_id));
         }
 
         res.json({ message: `Leave request ${status}` });
